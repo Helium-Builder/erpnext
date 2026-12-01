@@ -11,6 +11,9 @@ ARG FRAPPE_APPS=""
 ARG HRMS_VERSION=v16.60.1
 # upgrade: github frappe/helpdesk
 ARG HELPDESK_VERSION=v1.31.0
+# GST for Indian companies (GSTIN, HSN/SAC, place of supply, GST accounts and templates).
+# upgrade: github resilient-tech/india-compliance (v16 releases track the version-16 branch)
+ARG INDIA_COMPLIANCE_VERSION=v16.11.2
 # The image keeps the built assets in assets/, outside sites/; linked back during the
 # build, the new app's bundles merge into them instead of replacing the manifest.
 # Helpdesk's frontend reads socketio_port from the bench config at build time (the
@@ -19,9 +22,11 @@ ARG HELPDESK_VERSION=v1.31.0
 RUN [ -z "$FRAPPE_APPS" ] || { ln -s ../assets sites/assets \
     && echo '{"socketio_port": 9000}' > sites/common_site_config.json \
     && for app in $FRAPPE_APPS; do \
-      case $app in hrms) v=$HRMS_VERSION ;; helpdesk) v=$HELPDESK_VERSION ;; \
-        telephony) v=develop ;; *) echo "unknown app $app"; exit 1 ;; esac; \
-      bench get-app --branch "$v" "https://github.com/frappe/$app" || exit 1; \
+      repo=frappe/$app; case $app in hrms) v=$HRMS_VERSION ;; helpdesk) v=$HELPDESK_VERSION ;; \
+        telephony) v=develop ;; \
+        india_compliance) v=$INDIA_COMPLIANCE_VERSION; repo=resilient-tech/india-compliance ;; \
+        *) echo "unknown app $app"; exit 1 ;; esac; \
+      bench get-app --branch "$v" "https://github.com/$repo" || exit 1; \
     done && rm sites/assets; }
 
 USER root
